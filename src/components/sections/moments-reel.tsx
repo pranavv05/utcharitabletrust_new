@@ -30,11 +30,13 @@ function Tile({moment, copy}: {moment: Moment; copy: boolean}) {
         tabIndex={copy ? -1 : undefined}
         {...hidden}
       >
-        <Image src={photo.src} alt={copy ? '' : photo.caption} fill sizes="320px" className="moment-img" />
-        <span className="moment-caption">
-          <strong>{photo.caption}</strong>
-          <small>{[photo.category, photo.year].filter(Boolean).join(' · ')}</small>
-        </span>
+        <Image
+          src={photo.src}
+          alt={copy ? '' : 'A moment from the trust’s work'}
+          fill
+          sizes="320px"
+          className="moment-img"
+        />
       </Link>
     );
   }

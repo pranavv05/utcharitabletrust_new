@@ -3,12 +3,11 @@ import {useRef, useState} from 'react';
 import {Dialog, send} from './workspace';
 import {webSized} from '@/lib/admin/image-resize';
 import {uploadImage} from '@/lib/admin/media-client';
-import {captionFromFilename, isImageFile, photoSlug} from '@/lib/admin/photo-batch';
+import {isImageFile, photoSlug} from '@/lib/admin/photo-batch';
 
 type Item = {
   id: number;
   file: File;
-  caption: string;
   state: 'waiting' | 'working' | 'done' | 'failed';
   note: string;
 };
@@ -51,7 +50,6 @@ export function GalleryBulkUpload({
       images.map((file) => ({
         id: next.current++,
         file,
-        caption: captionFromFilename(file.name),
         state: 'waiting',
         note: '',
       })),
@@ -69,8 +67,8 @@ export function GalleryBulkUpload({
       patch(item.id, {note: 'Saving…'});
       await send('content', {
         kind: 'gallery',
-        name: item.caption.trim() || 'Photograph',
-        slug: photoSlug(item.caption, crypto.randomUUID()),
+        name: 'Photograph',
+        slug: photoSlug('photograph', crypto.randomUUID()),
         status: 'published',
         sort_order: 1000 + order,
         data: {
@@ -110,7 +108,7 @@ export function GalleryBulkUpload({
   return (
     <Dialog
       title="Bulk upload photographs"
-      subtitle="Photos are shrunk to a web size and published straight away. You can edit captions afterwards."
+      subtitle="Photos are shrunk to a web size and published straight away. No caption or text is added to them."
       onClose={() => {
         if (!running) onClose();
       }}
@@ -185,7 +183,6 @@ export function GalleryBulkUpload({
                 <thead>
                   <tr>
                     <th>Photo</th>
-                    <th>Caption</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -193,15 +190,6 @@ export function GalleryBulkUpload({
                   {items.map((item) => (
                     <tr key={item.id}>
                       <td>{item.file.name}</td>
-                      <td>
-                        <input
-                          aria-label={'Caption for ' + item.file.name}
-                          value={item.caption}
-                          maxLength={150}
-                          disabled={running || item.state === 'done'}
-                          onChange={(e) => patch(item.id, {caption: e.target.value})}
-                        />
-                      </td>
                       <td>
                         <span
                           className={

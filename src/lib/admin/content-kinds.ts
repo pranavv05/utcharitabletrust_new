@@ -78,7 +78,7 @@ export const kindSpecs: KindSpec[] = [
     kind: 'gallery',
     tab: 'Gallery',
     singular: 'photograph',
-    nameLabel: 'Photo caption',
+    nameLabel: 'Internal name (never shown on the website)',
     intro: 'Photographs on the gallery page. Set a year so visitors can filter by year.',
     yearField: 'year',
     fields: [
