@@ -3,6 +3,7 @@ import {browserClient} from '@/lib/supabase/browser';
 import {largeUploads, validateLargeUpload} from './media-upload';
 import {webSized} from './image-resize';
 import {prepareVideo} from './video-shrink';
+import {isVideoName} from './video-file';
 
 /**
  * Uploads a JPEG, PNG or WebP photograph and returns its public URL. Phone and camera photos are often 5-12 MB,
@@ -26,7 +27,7 @@ export async function uploadImage(file: File): Promise<string> {
  * A video over 50 MB is first shrunk in the browser (`onShrink` reports how far that has got, 0 to 1).
  */
 export async function uploadLarge(file: File, onShrink?: (fraction: number) => void): Promise<string> {
-  if (file.type.startsWith('video/')) file = await prepareVideo(file, onShrink);
+  if (file.type.startsWith('video/') || isVideoName(file.name)) file = await prepareVideo(file, onShrink);
   const check = validateLargeUpload(file.type, file.size);
   if (!check.ok) throw Error(check.message);
   const signed = await fetch('/api/admin-media/sign', {
@@ -49,5 +50,5 @@ export const uploadHelp = {
   image: 'JPEG, PNG or WebP. Large photos are shrunk automatically.',
   file: `PDF (${largeUploads['application/pdf'].label}) or a JPEG, PNG or WebP image (large photos are shrunk automatically).`,
   video:
-    'MP4 or WebM. Videos over 50 MB are shrunk automatically before upload (keep the screen on while it works). For very long videos, paste a YouTube or Vimeo link instead.',
+    'MP4, MOV or WebM. Videos over 50 MB are shrunk automatically before upload (keep the screen on while it works). For very long videos, paste a YouTube or Vimeo link instead.',
 };

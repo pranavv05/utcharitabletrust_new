@@ -613,7 +613,7 @@ function MediaField({
     field.type === 'image' || multiple
       ? 'image/jpeg,image/png,image/webp'
       : field.type === 'video'
-        ? 'video/mp4,video/webm'
+        ? 'video/mp4,video/webm,video/quicktime,.mov,.m4v'
         : 'application/pdf,image/jpeg,image/png,image/webp';
   async function pick(files: FileList | null) {
     if (!files?.length) return;
