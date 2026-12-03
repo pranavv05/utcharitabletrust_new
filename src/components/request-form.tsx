@@ -22,6 +22,8 @@ export function RequestForm({
 }) {
   const [state, setState] = useState<{type: string; message: string} | null>(null);
   const [busy, setBusy] = useState(false);
+  // Set at once on the first press, before the button has had time to grey out, so a double click sends once.
+  const sending = useRef(false);
   const [subject, setSubject] = useState(initialContactTopic(initialSubject));
   const topic = contactTopics.find((t) => t.name === subject) || contactTopics[0];
   const widget = useRef<HTMLDivElement>(null);
@@ -49,6 +51,8 @@ export function RequestForm({
   }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setState(null);
     const form = e.currentTarget;
@@ -72,6 +76,7 @@ export function RequestForm({
         message: 'We couldn’t send your request. Please try again or message the trust on WhatsApp.',
       });
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }

@@ -3,10 +3,14 @@ import {contactTopics} from './contact-links';
 export const requestSchema = z
   .object({
     kind: z.enum(['contact', 'membership']),
-    name: z.string().trim().min(2).max(120),
-    email: z.email().max(254),
-    phone: z.string().trim().max(18),
-    message: z.string().trim().min(10).max(3000),
+    name: z.string().trim().min(2, 'Please enter your full name.').max(120, 'That name is too long.'),
+    email: z.email('Please enter a valid email address.').max(254, 'That email address is too long.'),
+    phone: z.string().trim().max(18, 'Please enter a valid phone number.'),
+    message: z
+      .string()
+      .trim()
+      .min(10, 'Please write at least 10 characters in your message.')
+      .max(3000, 'Please keep your message under 3000 characters.'),
     subject: z.string().trim().max(120).optional(),
     blood_group: z.enum(['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
     city: z.string().trim().max(120).optional(),
