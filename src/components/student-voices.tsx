@@ -34,7 +34,7 @@ function Tile({item, onOpen, bare}: {item: StudentVoice; onOpen: () => void; bar
         <span className="sx-voice-caption">
           {hasName(item) && <strong>{item.name}</strong>}
           {item.role && <small>{item.role}</small>}
-          {quote ? <em>“{quote}”</em> : !hasName(item) && !item.role && <em>Watch their story</em>}
+          {quote && <em>“{quote}”</em>}
         </span>
       )}
     </button>

@@ -108,8 +108,8 @@ Uploads: videos over 50 MB are shrunk in the browser before upload (lower resolu
 **Website content → Gallery → Bulk upload photographs.** Select all the photos (Ctrl+A in the folder), choose a category, an optional year and an optional programme for the whole batch, and press Start.
 
 - Each photo is shrunk in the browser to at most 1600 px on its longest side and saved as WebP, so a 4 MB phone photo becomes a few hundred KB. The original is never uploaded; keep your originals on your own computer.
-- Every photo is published straight away as a gallery item. The caption comes from the file name (`blood-camp-2024-01.jpg` becomes "Blood camp 2024 01"); camera names such as `IMG_20240315_101500` become "Photograph". Edit any caption in the dialog before starting, or afterwards by typing in the Caption column of the gallery list.
-- Upload one event at a time, with a clear folder name or file names, so the captions are meaningful and one year and category fit the whole batch. Name files so they sort in the order you want (`01`, `02`, ...).
+- Every photo is published straight away as a gallery item. No caption or text is added: file names are never shown on the website. The record keeps a neutral internal name ("Photograph") that only appears in the admin list.
+- Upload one event at a time so one year and category fit the whole batch. Name files so they sort in the order you want (`01`, `02`, ...).
 - Three photos upload at once. If some fail (for example an unsupported phone format such as HEIC; export it as JPEG first), the others still publish, and **Retry failed** tries only the failed ones.
 - To remove mistakes, tick the photos in the list and use **Delete N photographs**. Their image files are removed from storage as well. **Set year for N photographs** assigns a year to selected photos later.
 - 200 photos at about 300 KB each use roughly 60 MB of storage.
@@ -224,7 +224,7 @@ A business snapshot is **not a full Supabase disaster-recovery backup**. It excl
 
 The gallery includes 159 published photographs after `20261122060000_public_photo_archive.sql`: the original gallery, existing programme archives and 22 newly supplied book-bank photographs. The migration adds 147 public editorial records and leaves operational data untouched. Reapplying its inserts does not overwrite CMS edits or republish archived records.
 
-Gallery records support a description and related website page in addition to caption, category and image. These fields appear when a visitor opens a photograph; the grid itself shows photographs only. Visitors can filter by subject and sort by title or subject. Photograph dates are not inferred from filenames. Manage visibility and display order through Website content → Gallery.
+Gallery records support a description and related website page in addition to caption, category and image. The description and link appear only when a visitor opens a photograph and only if you filled them in; the grid, the home page photo strip and the photo viewer show no caption, category or file name. Visitors can filter by subject and sort by title or subject. Photograph dates are not inferred from filenames. Manage visibility and display order through Website content → Gallery.
 
 ## Contact topics and website assistant
 

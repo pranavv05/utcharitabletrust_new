@@ -12,9 +12,8 @@ export const photoCatalogue: GalleryPhoto[] = catalogue;
 export function photoDetails(src: string, category: string) {
   const photo = photoCatalogue.find((p) => p.src === src);
   return {
-    description:
-      photo?.description ||
-      'Members, volunteers and families come together through the work of UT Charitable Trust. This photograph is part of our community archive in Silvassa.',
+    // No made-up text: a photograph only shows words an administrator wrote for it.
+    description: photo?.description || '',
     href: photo?.href || (category === 'Education' ? '/book-bank' : '/about'),
   };
 }

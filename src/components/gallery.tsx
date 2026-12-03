@@ -130,12 +130,12 @@ export function Gallery({gallery}: {gallery: SiteContent['gallery']}) {
             className="gallery-card"
             key={g.src + i}
             onClick={() => setSelected(g.src)}
-            aria-label={'View photograph: ' + g.caption}
+            aria-label="View photograph"
           >
             <span className="gallery-photo-mount">
               <TrustImage
                 src={g.src}
-                alt={g.caption}
+                alt={g.description || 'A photograph from the trust’s work'}
                 loading="lazy"
                 sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"
               />
@@ -159,7 +159,7 @@ export function Gallery({gallery}: {gallery: SiteContent['gallery']}) {
           ref={dialog}
           className="gallery-dialog photo-detail-dialog"
           data-lenis-prevent
-          aria-labelledby="photo-detail-title"
+          aria-label="Photograph"
           onCancel={(e) => {
             e.preventDefault();
             setSelected(null);
@@ -193,7 +193,7 @@ export function Gallery({gallery}: {gallery: SiteContent['gallery']}) {
               <TrustImage
                 key={current.src}
                 src={current.src}
-                alt={current.caption}
+                alt={current.description || 'A photograph from the trust’s work'}
                 sizes="90vw"
                 loading="eager"
                 onLoad={() => setLoadedPhoto(current.src)}
@@ -215,17 +215,14 @@ export function Gallery({gallery}: {gallery: SiteContent['gallery']}) {
                 <ChevronRight />
               </button>
             </div>
-            <figcaption>
-              <span>
-                {current.category}
-                {current.year ? ' · ' + current.year : ''}
-              </span>
-              <h2 id="photo-detail-title">{current.caption}</h2>
-              <p>{current.description}</p>
-              <Link href={current.href} className="text-link">
-                {current.href === '/about' ? 'More about the trust' : 'Explore this programme'}
-              </Link>
-            </figcaption>
+            {current.description && (
+              <figcaption>
+                <p id="photo-detail-title">{current.description}</p>
+                <Link href={current.href} className="text-link">
+                  {current.href === '/about' ? 'More about the trust' : 'Explore this programme'}
+                </Link>
+              </figcaption>
+            )}
           </figure>
         </dialog>
       )}
