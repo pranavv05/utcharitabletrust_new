@@ -24,3 +24,24 @@ test('donation CSV bounds copy count and byte size before accepting an import', 
   );
   assert.throws(() => parseDonationCsv('x'.repeat(200001)), /200 KB/);
 });
+test('donation CSV accepts the files Excel really produces', () => {
+  const one = [{title: 'Maths', author: 'R. Rao', class_name: 'Class 9'}];
+  assert.deepEqual(parseDonationCsv('﻿title,author,class_name\r\nMaths,R. Rao,Class 9\r\n\r\n,,\r\n'), one);
+  assert.deepEqual(parseDonationCsv('Title,Author,Class\nMaths,R. Rao,Class 9'), one);
+  assert.deepEqual(
+    parseDonationCsv('Book Title , Author Name,Class / Category,Remarks\nMaths,R. Rao,Class 9,old'),
+    one,
+  );
+  assert.deepEqual(parseDonationCsv('title;author;class_name\nMaths;R. Rao;Class 9'), one);
+  assert.deepEqual(parseDonationCsv('title\tauthor\tclass_name\nMaths\tR. Rao\tClass 9'), one);
+  assert.deepEqual(parseDonationCsv('class,title,author\nClass 9,Maths,R. Rao'), one);
+});
+
+test('donation CSV explains unreadable files and names the real row', () => {
+  assert.throws(() => parseDonationCsv(''), /empty/);
+  assert.throws(() => parseDonationCsv('name,price\nx,1'), /headings/);
+  assert.throws(() => parseDonationCsv('title,author,class_name'), /1–200/);
+  assert.throws(() => parseDonationCsv('title,author,class_name\n"Maths,R,9'), /quotation/);
+  assert.throws(() => parseDonationCsv('title,author,class_name\nCaf�,A,9'), /UTF-8/);
+  assert.throws(() => parseDonationCsv('title,author,class_name\nA,B,9\n\nMaths,,9'), /Row 4/);
+});

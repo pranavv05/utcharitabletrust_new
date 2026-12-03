@@ -162,11 +162,25 @@ export const labels: Record<string, string> = {
   entity: 'Section',
   action: 'Action',
   feedback: 'Feedback',
+  message: 'Message',
+  address: 'Address',
+  blood_group: 'Blood group',
+  updated_at: 'Last changed',
 };
 export function display(value: unknown) {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'object') return JSON.stringify(value, null, 2);
   const str = String(value);
+  // A full timestamp from the database reads as a date and time in India.
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str) && !isNaN(Date.parse(str)))
+    return new Date(str).toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'Asia/Kolkata',
+    });
   const names: Record<string, string> = {
     donar: 'Donor',
     customer: 'Borrower',

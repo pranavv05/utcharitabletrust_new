@@ -491,8 +491,8 @@ function DonationForm({onDone}: {onDone: (id: string) => void}) {
           }}
         />
         <small>
-          Headers: title,author,class_name. Imported rows replace the unsaved copy list; review before
-          registering.
+          Columns: title, author, class (Excel: Save As CSV UTF-8). Imported rows replace the copy list; check
+          them before registering.
         </small>
       </label>
       <div className="admin-subheading">
@@ -1460,7 +1460,11 @@ export function Workspace({
         <Dialog title={section === 'submissions' ? 'Message details' : 'Record details'} onClose={close}>
           <dl className="admin-detail-list">
             {Object.entries(row)
-              .filter(([k]) => !['id', 'actor', 'user_id'].includes(k))
+              .filter(
+                ([k, v]) =>
+                  // Internal fields, and ones the person left empty, are not shown.
+                  !['id', 'actor', 'user_id', 'ip_hash'].includes(k) && v !== null && v !== '',
+              )
               .map(([k, v]) => (
                 <div key={k}>
                   <dt>{labels[k] || display(k)}</dt>

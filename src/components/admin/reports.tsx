@@ -139,8 +139,8 @@ export function Reports({canExport}: {canExport: boolean}) {
           <>
             <div className="admin-subheading">
               <h3>{report.total.toLocaleString('en-IN')} records</h3>
-              <PrintButton />
-              {canExport && loaded === query && (
+              {report.total > 0 && <PrintButton />}
+              {report.total > 0 && canExport && loaded === query && (
                 <a className="admin-button secondary" href={'/api/admin/reports?' + query + '&format=csv'}>
                   Download CSV
                 </a>
