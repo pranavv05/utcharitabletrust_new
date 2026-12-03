@@ -1,4 +1,5 @@
 'use client';
+import {isReadyToStore, unreadableReason, unsupportedCodec} from './video-file';
 /**
  * Makes a too-large video small enough to upload, in the browser, before it is sent. Storage on the Free
  * plan refuses any file over 50 MB. The picture size and quality are lowered just enough to fit, and the
@@ -35,7 +36,12 @@ let busy: Promise<unknown> = Promise.resolve();
  * Only one video is shrunk at a time, because the work uses the computer's video hardware.
  */
 export function prepareVideo(file: File, onProgress?: (fraction: number) => void): Promise<File> {
-  if (file.size <= VIDEO_LIMIT) return Promise.resolve(file);
+  if (file.size === 0) return Promise.reject(Error(unreadableReason(new Uint8Array())));
+  if (file.size <= VIDEO_LIMIT && isReadyToStore(file.name, file.type)) return Promise.resolve(file);
+  // A small MP4 or WebM that the device gave no type for only needs its label.
+  const ext = /\.(mp4|webm)$/i.exec(file.name)?.[1].toLowerCase();
+  if (file.size <= VIDEO_LIMIT && ext && !file.type)
+    return Promise.resolve(new File([file], file.name, {type: 'video/' + ext}));
   const run = busy.then(
     () => shrink(file, onProgress),
     () => shrink(file, onProgress),
@@ -51,30 +57,44 @@ async function shrink(file: File, onProgress?: (fraction: number) => void): Prom
     );
   const {ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output} =
     await import('mediabunny');
+  let head: Uint8Array;
+  try {
+    head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+  } catch {
+    throw Error(
+      'The browser was not allowed to read this file. If it is in Google Photos, Drive or another cloud, download it to the device first.',
+    );
+  }
   let scale = 1;
   for (let attempt = 0; attempt < 2; attempt++) {
     const input = new Input({source: new BlobSource(file), formats: ALL_FORMATS});
     try {
-      const track = await input.getPrimaryVideoTrack().catch(() => null);
-      if (!track) throw Error('That file does not look like a video this browser can open.');
-      const plan = planShrink(await input.computeDuration(), track.displayHeight, TARGET * scale);
+      const unreadable = () => {
+        throw Error(unreadableReason(head));
+      };
+      const track = await input.getPrimaryVideoTrack().catch(unreadable);
+      if (!track) {
+        const sound = await input.getPrimaryAudioTrack().catch(() => null);
+        throw Error(sound ? 'This file has sound only, no picture.' : unreadableReason(head));
+      }
+      const duration = await input.computeDuration().catch(unreadable);
+      const plan = planShrink(duration, track.displayHeight, TARGET * scale);
       if (!plan.ok) throw Error(plan.message);
+      // Never spend more quality than the original has: a converted clip should not grow.
+      const bitrate = Math.min(plan.videoBitrate, Math.max(600_000, Math.round((file.size * 8) / duration)));
       const target = new BufferTarget();
       const output = new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target});
       const conversion = await Conversion.init({
         input,
         output,
-        video: {height: plan.height, codec: 'avc', bitrate: plan.videoBitrate},
+        video: {height: plan.height, codec: 'avc', bitrate},
         audio: {codec: 'aac', bitrate: AUDIO_BITRATE},
       });
-      if (!conversion.isValid)
-        throw Error(
-          'This browser cannot convert that video. Try the latest Chrome, Edge or Safari, or paste a YouTube or Vimeo link.',
-        );
+      if (!conversion.isValid) throw Error(unsupportedCodec(track.codec));
       conversion.onProgress = (fraction) => onProgress?.(Math.min(1, fraction));
       await conversion.execute();
       const buffer = target.buffer;
-      if (!buffer) throw Error('Shrinking the video failed. Try another file.');
+      if (!buffer) throw Error('Converting the video failed. Try another file.');
       if (buffer.byteLength > VIDEO_LIMIT) {
         // Rare: the encoder used more than asked. Try once more, smaller.
         scale *= 0.65;

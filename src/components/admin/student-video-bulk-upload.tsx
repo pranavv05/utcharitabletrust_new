@@ -4,6 +4,7 @@ import {Check, CircleAlert, Film, LoaderCircle, Play, Upload} from 'lucide-react
 import {Dialog, send} from './workspace';
 import {uploadImage, uploadLarge} from '@/lib/admin/media-client';
 import {photoSlug} from '@/lib/admin/photo-batch';
+import {isVideoName} from '@/lib/admin/video-file';
 import {GENERIC_STUDENT_NAME} from '@/lib/media';
 import {videoPoster} from '@/lib/admin/video-poster';
 
@@ -15,7 +16,7 @@ type Item = {
 };
 
 const WORKERS = 2;
-const isVideoFile = (file: File) => /\.(mp4|webm)$/i.test(file.name) || /^video\/(mp4|webm)$/.test(file.type);
+const isVideoFile = (file: File) => isVideoName(file.name) || /^video\/(mp4|webm|quicktime)$/.test(file.type);
 const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1) + ' MB';
 
 /** One video in the list, with a name box and a preview that plays the local file. */
@@ -84,7 +85,7 @@ export function StudentVideoBulkUpload({onClose, onDone}: {onClose: () => void; 
     patch(item.id, {state: 'working', note: 'Uploading video…'});
     try {
       const videoUrl = await uploadLarge(item.file, (fraction) =>
-        patch(item.id, {note: `Shrinking video… ${Math.round(fraction * 100)}%`}),
+        patch(item.id, {note: `Converting video… ${Math.round(fraction * 100)}%`}),
       );
       patch(item.id, {note: 'Making preview…'});
       const poster = await videoPoster(item.file);
@@ -143,7 +144,7 @@ export function StudentVideoBulkUpload({onClose, onDone}: {onClose: () => void; 
         <label className={'admin-dropzone' + (items.length ? ' compact' : '')}>
           <input
             type="file"
-            accept="video/mp4,video/webm,.mp4,.webm"
+            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v"
             multiple
             disabled={running}
             onChange={(e) => choose(e.target.files)}
@@ -153,13 +154,13 @@ export function StudentVideoBulkUpload({onClose, onDone}: {onClose: () => void; 
           </span>
           <strong>{items.length ? 'Choose different videos' : 'Choose video files'}</strong>
           <small>
-            MP4 or WebM. Videos over 50 MB are shrunk automatically (keep this screen open). Select many at
-            once with Ctrl+A in the folder.
+            MP4, MOV (iPhone) or WebM. Videos over 50 MB are shrunk automatically (keep this screen open).
+            Select many at once with Ctrl+A in the folder.
           </small>
         </label>
         {skipped > 0 && (
           <p className="admin-notice">
-            {skipped} selected file(s) were not MP4 or WebM videos and were skipped.
+            {skipped} selected file(s) were not MP4, MOV or WebM videos and were skipped.
           </p>
         )}
         {items.length > 0 && (
