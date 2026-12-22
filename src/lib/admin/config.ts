@@ -22,14 +22,10 @@ export const sections = {
     filters: ['donor', 'borrower', 'active', 'inactive'],
     fields: [
       {key: 'name', label: 'Full name', required: true},
+      {key: 'guardian_name', label: 'Parent’s / Guardian’s name', required: true},
       {key: 'email', label: 'Email address', type: 'email', required: true},
       {key: 'phone', label: 'Phone number', type: 'tel', required: true},
       {key: 'address', label: 'Address', type: 'textarea'},
-      {
-        key: 'bloodGroup',
-        label: 'Blood group',
-        options: ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-      },
     ],
   },
   loans: {
@@ -165,6 +161,7 @@ export const labels: Record<string, string> = {
   message: 'Message',
   address: 'Address',
   blood_group: 'Blood group',
+  guardian_name: 'Parent’s / Guardian’s name',
   updated_at: 'Last changed',
 };
 export function display(value: unknown) {

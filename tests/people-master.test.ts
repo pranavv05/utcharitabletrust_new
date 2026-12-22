@@ -17,7 +17,8 @@ type Result = {
 const setup = async () => {
   const t = await createTestDb();
   await t.as('admin');
-  const save = (data: object) => t.rpc('admin_person_save', [data]) as Promise<Result>;
+  const save = (data: object) =>
+    t.rpc('admin_person_save', [{guardian_name: 'Guardian Test', ...data}]) as Promise<Result>;
   const make = async (name: string, phone: string, email: string, extra: object = {}) => {
     const r = await save({name, phone, email, ...extra});
     assert.equal(r.status, 'created', name + ' should be created, got ' + JSON.stringify(r));
@@ -151,7 +152,12 @@ test('every field is checked, and strange input is refused politely', async () =
   const t = await setup();
   const bad = async (data: object, message: RegExp) =>
     assert.rejects(() => t.rpc('admin_person_save', [data]), message);
-  const ok = {name: 'Test Person', phone: '9876543210', email: 'test@example.test'};
+  const ok = {
+    name: 'Test Person',
+    guardian_name: 'Parent Person',
+    phone: '9876543210',
+    email: 'test@example.test',
+  };
   await bad({...ok, name: ''}, /full name/);
   await bad({...ok, name: 'A'}, /full name/);
   await bad({...ok, name: '   '}, /full name/);
@@ -168,7 +174,14 @@ test('every field is checked, and strange input is refused politely', async () =
   await bad({...ok, email: 'a b@example.test'}, /valid email/);
   await bad({...ok, email: 'a@b'}, /valid email/);
   await bad({...ok, address: 'x'.repeat(401)}, /address is too long/);
-  await bad({...ok, bloodGroup: 'Z+'}, /blood group/);
+  await bad({...ok, guardian_name: ''}, /parent’s or guardian’s name|parent's or guardian's name/);
+  await bad({...ok, guardian_name: ' '}, /guardian/);
+  await bad({...ok, guardian_name: 'A'}, /guardian/);
+  await bad({...ok, guardian_name: '12345'}, /guardian/);
+  await bad({...ok, guardian_name: 'x'.repeat(121)}, /guardian/);
+  const {guardian_name: _omitted, ...withoutGuardian} = ok;
+  void _omitted;
+  await bad(withoutGuardian, /guardian/);
   await assert.deepEqual((await list(t)).total, 0);
   // Names in other scripts, apostrophes, markup and odd spacing are stored safely as plain text.
   const hindi = await t.save({
@@ -461,4 +474,53 @@ test('editing an older entry that already repeats another is not blocked, and ne
   // A brand-new exact repeat is still refused.
   const again = await t.save({name: 'Hari Om', phone: '9000000301', email: 'new@example.test'});
   assert.equal(again.status, 'exists');
+});
+
+test('every person has a parent’s or guardian’s name; old blood groups are left alone; merging keeps the name', async () => {
+  const t = await setup();
+  const a = await t.save({
+    name: 'Kiran Shah',
+    phone: '9811111111',
+    email: 'k@example.test',
+    guardian_name: '  Mahesh   Shah ',
+  });
+  assert.equal(a.status, 'created');
+  const profile = (await t.rpc('admin_person', [a.id])) as {guardian_name: string};
+  assert.equal(profile.guardian_name, 'Mahesh Shah');
+  // An entry from before this change has a blood group and no guardian; editing it needs the name, and keeps the group.
+  await t.db.query(
+    `INSERT INTO legacy_trust.customers(id,"customerId",name,email,phone,"bloodGroup",type,status) VALUES('old1','UTC-P-8001','Old Person','old@example.test','9822222222','O+','customer','active')`,
+  );
+  await assert.rejects(
+    () =>
+      t.rpc('admin_person_save', [
+        {id: 'old1', name: 'Old Person', phone: '9822222222', email: 'old@example.test'},
+      ]),
+    /guardian/,
+  );
+  const saved = await t.save({
+    id: 'old1',
+    name: 'Old Person',
+    phone: '9822222222',
+    email: 'old@example.test',
+    guardian_name: 'Elder Person',
+  });
+  assert.equal(saved.status, 'updated');
+  const row = (
+    await t.db.query<{guardian_name: string; bloodGroup: string}>(
+      `SELECT guardian_name,"bloodGroup" FROM legacy_trust.customers WHERE id='old1'`,
+    )
+  ).rows[0];
+  assert.deepEqual([row.guardian_name, row.bloodGroup], ['Elder Person', 'O+']);
+  // Merging keeps a guardian name from either record.
+  await t.db.query(
+    `INSERT INTO legacy_trust.customers(id,"customerId",name,email,phone,type,status) VALUES('old2','UTC-P-8002','Older Copy','oc@example.test','9833333333','customer','active')`,
+  );
+  await t.rpc('admin_merge_people', [{keep_id: 'old2', remove_id: 'old1'}]);
+  const merged = (
+    await t.db.query<{guardian_name: string}>(
+      `SELECT guardian_name FROM legacy_trust.customers WHERE id='old2'`,
+    )
+  ).rows[0];
+  assert.equal(merged.guardian_name, 'Elder Person');
 });
