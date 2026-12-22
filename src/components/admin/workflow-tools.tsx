@@ -45,10 +45,18 @@ export function PersonProfile({
           <dt>Person ID</dt>
           <dd>{display(data.customerId)}</dd>
         </div>
-        {['name', 'phone', 'email', 'address'].map((k) => (
+        {['name', 'guardian_name', 'phone', 'email', 'address'].map((k) => (
           <div key={k}>
             <dt>
-              {k === 'name' ? 'Name' : k === 'phone' ? 'Phone' : k === 'email' ? 'Email address' : 'Address'}
+              {k === 'name'
+                ? 'Name'
+                : k === 'guardian_name'
+                  ? 'Parent’s / Guardian’s name'
+                  : k === 'phone'
+                    ? 'Phone'
+                    : k === 'email'
+                      ? 'Email address'
+                      : 'Address'}
             </dt>
             <dd>{display(data[k])}</dd>
           </div>

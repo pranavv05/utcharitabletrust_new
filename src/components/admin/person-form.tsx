@@ -21,7 +21,6 @@ type Outcome = {
   matches?: PersonMatch[];
 };
 
-const bloodGroups = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const asRow = (m: PersonMatch): Row => ({
   id: m.id,
   name: m.name,
@@ -54,7 +53,7 @@ export function PersonForm({
     phone: String(row?.phone ?? ''),
     email: String(row?.email ?? ''),
     address: String(row?.address ?? ''),
-    bloodGroup: String(row?.bloodGroup ?? ''),
+    guardian_name: String(row?.guardian_name ?? ''),
     status: String(row?.status ?? 'active'),
   });
   const [busy, setBusy] = useState(false);
@@ -84,6 +83,7 @@ export function PersonForm({
             phone: values.phone.trim(),
             email: values.email.trim().toLowerCase(),
             address: values.address,
+            guardian_name: values.guardian_name.trim().replace(/\s+/g, ' '),
             status: values.status,
           },
           result.status,
@@ -128,6 +128,17 @@ export function PersonForm({
             onChange={(e) => change('name', e.target.value)}
           />
         </label>
+        <label htmlFor={field('guardian')}>
+          Parent’s / Guardian’s name <span className="admin-required">*</span>
+          <input
+            id={field('guardian')}
+            value={values.guardian_name}
+            required
+            maxLength={120}
+            autoComplete="off"
+            onChange={(e) => change('guardian_name', e.target.value)}
+          />
+        </label>
         <label htmlFor={field('phone')}>
           Phone number <span className="admin-required">*</span>
           <input
@@ -153,22 +164,6 @@ export function PersonForm({
             onChange={(e) => change('email', e.target.value)}
           />
         </label>
-        {!compact && (
-          <label htmlFor={field('blood')}>
-            Blood group
-            <select
-              id={field('blood')}
-              value={values.bloodGroup}
-              onChange={(e) => change('bloodGroup', e.target.value)}
-            >
-              {bloodGroups.map((g) => (
-                <option key={g} value={g}>
-                  {g || 'Not specified'}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label htmlFor={field('address')} className="full">
           Address
           <textarea
